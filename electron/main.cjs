@@ -1,12 +1,17 @@
 const { app, BrowserWindow, globalShortcut, ipcMain } = require("electron");
 const path = require("path");
 
+app.setName("ROU-TINE");
+
 let mainWindow;
 let isPinned = false;
 
 function sendWindowState() {
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("window-state", { isPinned });
+    mainWindow.webContents.send("window-state", {
+      isFullscreen: mainWindow.isMaximized(),
+      isPinned
+    });
   }
 }
 
@@ -34,7 +39,7 @@ function createWindow() {
     alwaysOnTop: false,
     skipTaskbar: false,
     backgroundColor: "#0c1020",
-    title: "Minha Rotina Semanal",
+    title: "ROU-TINE",
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -53,6 +58,9 @@ function createWindow() {
   mainWindow.on("blur", () => {
     setTimeout(sendWindowBehind, 120);
   });
+
+  mainWindow.on("maximize", sendWindowState);
+  mainWindow.on("unmaximize", sendWindowState);
 }
 
 ipcMain.handle("window:minimize", () => {
@@ -85,6 +93,25 @@ ipcMain.handle("window:toggle-pin", () => {
 
   sendWindowState();
   return { isPinned };
+});
+
+ipcMain.handle("window:toggle-fullscreen", () => {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return { isFullscreen: false, isPinned };
+  }
+
+  if (mainWindow.isMaximized()) {
+    mainWindow.unmaximize();
+  } else {
+    mainWindow.maximize();
+  }
+
+  sendWindowState();
+
+  return {
+    isFullscreen: mainWindow.isMaximized(),
+    isPinned
+  };
 });
 
 app.whenReady().then(() => {
