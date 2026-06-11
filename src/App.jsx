@@ -30,8 +30,8 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useMemo, useState } from "react";
 
-const APP_DATA_KEY = "rou-tine-focus-data-v2";
-const PROGRESS_KEY = "rou-tine-focus-progress-v2";
+const APP_DATA_KEY = "rou-tine-focus-data-v2-spec";
+const PROGRESS_KEY = "rou-tine-focus-progress-v2-spec";
 const MODE_KEY = "rou-tine-active-mode-v2";
 
 const weekdays = [
@@ -70,28 +70,76 @@ const modes = {
 };
 
 const routineTasks = [
-  ["07:00", "Acordar"],
-  ["07:05", "Higiene pessoal"],
-  ["07:15", "Café da manhã"],
-  ["07:30", "Treino"],
-  ["08:40", "Fim do treino"],
-  ["08:40", "Banho"],
-  ["09:00", "Estudo"],
-  ["12:00", "Almoço e descanso"],
-  ["13:30", "Projetos pessoais, programação, React, frontend e portfólio"],
-  ["18:00", "Jantar"],
-  ["19:00", "Lazer ou estudos leves"],
-  ["22:30", "Preparação para dormir"],
-  ["23:00", "Dormir"]
+  ["07:00", "LEVANTAR"],
+  ["07:05", "ARRUMAR A CAMA"],
+  ["07:10", "ESCOVAR OS DENTES"],
+  ["07:15", "TOMAR ÁGUA"],
+  ["07:20", "CREATINA"],
+  ["07:25", "CAFÉ DA MANHÃ"],
+  ["07:45", "ORGANIZAR O DIA"],
+  ["08:00", "ESTUDO / AMBUSH / PROGRAMAÇÃO"],
+  ["10:00", "DESCANSO - 15 MINUTOS"],
+  ["10:15", "ESTUDO / PROJETOS / EXERCÍCIOS"],
+  ["12:00", "ALMOÇO"],
+  ["13:00", "DESCANSO / TEMPO LIVRE"],
+  ["14:00", "BLOCO DE ESTUDO PRÁTICO"],
+  ["16:00", "PAUSA"],
+  ["16:15", "ATIVIDADES PESSOAIS"],
+  ["17:30", "TREINO"],
+  ["18:30", "BANHO"],
+  ["19:00", "JANTAR"],
+  ["19:30", "TEMPO LIVRE"],
+  ["21:00", "ESTUDO LEVE / REVISÃO"],
+  ["22:00", "DESACELERAR"],
+  ["23:00", "HIGIENE NOTURNA"],
+  ["23:30", "DEITAR"],
+  ["00:00", "DORMIR"]
+];
+
+const studyCategories = [
+  {
+    id: "programacao",
+    name: "PROGRAMAÇÃO",
+    title: "Meta semanal: 12h",
+    items: [
+      "LÓGICA DE PROGRAMAÇÃO",
+      "ALGORITMOS",
+      "JAVASCRIPT",
+      "HTML",
+      "CSS",
+      "REACT",
+      "GIT E GITHUB",
+      "EXERCÍCIOS",
+      "PROJETOS",
+      "AMBUSH JOURNEY",
+      "REVISÃO"
+    ]
+  },
+  {
+    id: "ingles",
+    name: "INGLÊS",
+    title: "Meta semanal: 5h",
+    items: ["DUOLINGO", "SHADOWING", "LISTENING", "READING", "VOCABULÁRIO"]
+  },
+  {
+    id: "youtube",
+    name: "YOUTUBE",
+    title: "Meta semanal: 3h",
+    items: ["GRAVAR ROTINA", "EDITAR VÍDEO", "PLANEJAMENTO DE CONTEÚDO", "PUBLICAÇÃO SEMANAL"]
+  }
 ];
 
 const workoutPlan = {
-  segunda: ["Peito, Ombros e Tríceps", ["Flexão militar", "Supino com halteres", "Desenvolvimento de ombro", "Elevação lateral", "Tríceps francês"]],
-  terca: ["Costas e Bíceps", ["Remada unilateral", "Remada curvada", "Encolhimento para trapézio", "Rosca direta", "Rosca martelo"]],
-  quarta: ["Pernas", ["Agachamento com halteres", "Agachamento sumô", "Extensão de pernas", "Elevação pélvica", "Panturrilha em pé"]],
-  quinta: ["Superior Completo", ["Flexão militar", "Remada unilateral", "Desenvolvimento de ombro", "Rosca direta", "Tríceps francês"]],
-  sexta: ["Força e Resistência", ["Agachamento com halteres", "Flexão militar", "Remada unilateral", "Desenvolvimento de ombro", "Rosca direta"]]
+  segunda: ["Peito + Tríceps + Abdômen", ["2 min corda", "Flexão militar", "Flexão joelho", "Tríceps acima da cabeça"]],
+  terca: ["Costas + Bíceps", ["2 min corda", "Remada unilateral", "Rosca bíceps", "Rosca martelo"]],
+  quarta: ["Pernas + Ombros", ["2 min corda", "Agachamento com halteres", "Afundo", "Desenvolvimento ombro", "Elevação lateral"]],
+  quinta: ["Cardio + Core", ["Pular corda ou caminhada"]],
+  sexta: ["Corpo inteiro", ["Agachamento", "Flexão militar", "Remada", "Desenvolvimento", "Rosca", "Tríceps"]]
 };
+
+function toUpperTitle(value) {
+  return String(value ?? "").toLocaleUpperCase("pt-BR");
+}
 
 function createDefaultData() {
   return {
@@ -104,16 +152,12 @@ function createDefaultData() {
       }))
     },
     estudo: {
-      weeklyGoal: 15,
-      days: weekdays.map((day) => ({
-        ...day,
-        title: "Programação e frontend",
-        items: [
-          { title: "React: componentes e estado", hours: 1.5 },
-          { title: "Frontend: layout responsivo", hours: 1 },
-          { title: "Portfólio: projeto prático", hours: 1 },
-          { title: "Revisão e anotações", hours: 0.5 }
-        ]
+      weeklyGoal: 20,
+      days: studyCategories.map((category) => ({
+        id: category.id,
+        name: category.name,
+        title: category.title,
+        items: category.items.map((title) => ({ title, hours: category.id === "programacao" ? 1.25 : category.id === "ingles" ? 1 : 0.75 }))
       }))
     },
     treino: {
@@ -135,10 +179,9 @@ function createDefaultData() {
               reps: "8-12",
               weight: ""
             })),
-            { title: "Cardio: abdominal remador", sets: 3, reps: "12-15", weight: "" },
-            { title: "Cardio: prancha", sets: 3, reps: "30-40s", weight: "" },
-            { title: "Cardio: canivete isométrico", sets: 3, reps: "20-30s", weight: "" },
-            { title: "Finalização: 5 minutos de corda", sets: 1, reps: "5 min", weight: "" }
+            { title: "Abdominal remador", sets: 3, reps: "12-15", weight: "" },
+            { title: "Prancha", sets: 3, reps: "30-40s", weight: "" },
+            { title: "Canivete isométrico", sets: 3, reps: "20-30s", weight: "" }
           ]
         };
       })
@@ -426,7 +469,7 @@ function App() {
   function updateDay(dayId, patch) {
     setModeData((current) => ({
       ...current,
-      days: current.days.map((day) => (day.id === dayId ? { ...day, ...patch } : day))
+      days: current.days.map((day) => (day.id === dayId ? { ...day, ...patch, title: patch.title ? toUpperTitle(patch.title) : day.title } : day))
     }));
   }
 
@@ -437,7 +480,7 @@ function App() {
         day.id === dayId
           ? {
               ...day,
-              items: day.items.map((item, index) => (index === itemIndex ? { ...item, [key]: value } : item))
+              items: day.items.map((item, index) => (index === itemIndex ? { ...item, [key]: key === "title" ? toUpperTitle(value) : value } : item))
             }
           : day
       )
@@ -446,9 +489,9 @@ function App() {
 
   function addItem(dayId) {
     const item = {
-      rotina: { title: "Nova tarefa", start: "", end: "" },
-      estudo: { title: "Novo conteúdo", hours: 1 },
-      treino: { title: "Novo exercício", sets: 3, reps: "8-12", weight: "" }
+      rotina: { title: "NOVA TAREFA", start: "", end: "" },
+      estudo: { title: "NOVO CONTEÚDO", hours: 1 },
+      treino: { title: "NOVO EXERCÍCIO", sets: 3, reps: "8-12", weight: "" }
     }[activeMode];
 
     setModeData((current) => ({
@@ -638,7 +681,7 @@ function App() {
           </GlassCard>
         </Grid>
 
-        <SimpleGrid columns={{ base: 1, md: 2, xl: 5 }} spacing={3} minH={0}>
+        <SimpleGrid columns={{ base: 1, md: activeMode === "estudo" ? 3 : 2, xl: activeMode === "estudo" ? 3 : 5 }} spacing={3} minH={0}>
           {modeData.days.map((day) => {
             const done = progress[activeMode]?.[day.id]?.filter(Boolean).length || 0;
             const dayPercent = calculatePercent(done, day.items.length);
@@ -799,9 +842,17 @@ function DayCard({ day, mode, color, isToday, percent, progress, updateItem, tog
   const footerBg = useColorModeValue("whiteAlpha.800", "whiteAlpha.100");
   const footerHover = useColorModeValue("blackAlpha.100", "whiteAlpha.200");
   const footerColor = useColorModeValue("#111827", "white");
+  const studyHours = day.items.reduce((sum, item, index) => sum + (progress[index] ? Number(item.hours || 0) : 0), 0);
+  const plannedHours = day.items.reduce((sum, item) => sum + Number(item.hours || 0), 0);
 
   return (
-    <GlassCard accent="rgba(255,255,255,.06)" p={3} minH={0} display="grid" gridTemplateRows="auto auto minmax(0, 1fr) 42px">
+    <GlassCard
+      accent="rgba(255,255,255,.06)"
+      p={3}
+      minH={0}
+      display="grid"
+      gridTemplateRows={mode === "estudo" ? "auto auto auto minmax(0, 1fr) 42px" : "auto auto minmax(0, 1fr) 42px"}
+    >
       <Flex align="flex-start" justify="space-between" gap={3}>
         <Box minW={0}>
           <Text color={muted} fontSize="xs" fontWeight="900" noOfLines={1}>{day.title}</Text>
@@ -814,6 +865,14 @@ function DayCard({ day, mode, color, isToday, percent, progress, updateItem, tog
       </Flex>
 
       <Progress value={percent} size="xs" rounded="full" bg={progressBg} mt={3} mb={3} sx={{ "& > div": { bg: color } }} />
+
+      {mode === "estudo" && (
+        <SimpleGrid columns={3} spacing={2} mb={3}>
+          <MiniStat value={`${studyHours.toFixed(1)}h`} label="estudadas" color={color} />
+          <MiniStat value={day.title.replace("Meta semanal: ", "")} label="meta semanal" color={color} />
+          <MiniStat value={`${plannedHours.toFixed(1)}h`} label="planejadas" color={color} />
+        </SimpleGrid>
+      )}
 
       <VStack align="stretch" spacing={2} minH={0} overflowY="auto" pr={1} className="nice-scroll">
         {day.items.map((item, index) => (
